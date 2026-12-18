@@ -1,0 +1,17 @@
+import re
+import pandas as pd
+from pathlib import Path
+
+base = Path(__file__).parent
+df = pd.read_json(base / "fr-ar/train.jsonl", lines=True)
+print("Avant :", len(df))
+
+df = df.dropna().drop_duplicates()
+df = df[df.fr.str.split().str.len().between(3, 200)]
+
+arabe = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+nums = lambda s: sorted(re.findall(r"[0-9]+", s.translate(arabe)))
+df = df[df.fr.map(nums) == df.ar.map(nums)]
+
+print("Après :", len(df))
+df.to_json(base / "fr-ar/train_clean.jsonl", orient="records", lines=True, force_ascii=False)
